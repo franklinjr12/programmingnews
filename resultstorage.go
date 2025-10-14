@@ -7,15 +7,20 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
+func dateToString() string {
+	return time.Now().Format(time.DateOnly)
+}
+
 func FolderForQuery(query string) string {
-	queryFolderName := strings.ToLower(strings.ReplaceAll(query, " ", "_"))
-	return "results/" + queryFolderName
+	queryFolderName := strings.ToLower(strings.ReplaceAll(query, " ", "-"))
+	return fmt.Sprintf("results/%s-%s", dateToString(), queryFolderName)
 }
 
 func StoreLlmSummary(query, llmSummary string) error {
-	summaryFilePath := FolderForQuery(query) + "/summary.json"
+	summaryFilePath := FolderForQuery(query) + "/summary.txt"
 	summaryFile, err := os.Create(summaryFilePath)
 	if err != nil {
 		return fmt.Errorf("error creating cleaned results file: %w", err)
