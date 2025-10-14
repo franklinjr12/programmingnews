@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
 	"log"
 
 	"github.com/joho/godotenv"
@@ -18,7 +20,7 @@ func main() {
 	}
 
 	// Set your search query here
-	query := "c++ programming news"
+	query := "rails programming news"
 	daysAgo := 1
 
 	searchResp, err := SearchAPI(query, daysAgo)
@@ -27,9 +29,24 @@ func main() {
 		return
 	}
 
-	err = storeResults(query, searchResp)
+	cleanedResults, err := StoreResults(query, searchResp)
 	if err != nil {
 		log.Fatal(err)
 		return
 	}
+
+	jsonBytes, err := json.Marshal(cleanedResults)
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+
+	aiSummary, err := LlmInteract(string(jsonBytes))
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+	fmt.Printf("Your AI summary for %s:\n%s\n", query, aiSummary)
+
+	StoreLlmSummary(query, aiSummary)
 }
