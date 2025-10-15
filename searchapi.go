@@ -8,20 +8,25 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
+	"time"
 )
 
-type GoogleSearchResponse struct {
-	Items []struct {
-		Title   string `json:"title"`
-		Link    string `json:"link"`
-		Snippet string `json:"snippet"`
-	} `json:"items"`
+type SearchItem struct {
+	Title   string `json:"title"`
+	Link    string `json:"link"`
+	Snippet string `json:"snippet"`
 }
 
-func SearchAPI(query string, daysAgo int) (GoogleSearchResponse, error) {
+type GoogleSearchResponse struct {
+	Items []SearchItem `json:"items"`
+}
+
+func searchGoogleApi(query string, daysAgo int, sites string) (GoogleSearchResponse, error) {
 	// Get credentials from environment variables
 	apiKey := os.Getenv("API_KEY")
 	searchEngineID := os.Getenv("SEARCH_ENGINE_ID")
+	numSearchResults := 10
 
 	if apiKey == "" || searchEngineID == "" {
 		return GoogleSearchResponse{}, fmt.Errorf("missing required environment variables: API_KEY and SEARCH_ENGINE_ID must be set")
@@ -34,11 +39,24 @@ func SearchAPI(query string, daysAgo int) (GoogleSearchResponse, error) {
 		return GoogleSearchResponse{}, fmt.Errorf("error parsing URL: %w", err)
 	}
 
+	daysAgoDur, _ := time.ParseDuration(fmt.Sprintf("-%dh", 24*daysAgo))
+	t := time.Now().Add(daysAgoDur)
+	dateStr := t.Format(time.DateOnly)
+	enhancedQuery := fmt.Sprintf("%s after:%s", query, dateStr)
+	if sites != "" {
+		enhancedQuery += " " + sites
+	}
+	criticalTerm := strings.Split(query, " ")[0]
+
 	params := url.Values{}
-	params.Add("q", query)
+	params.Add("q", enhancedQuery)
 	params.Add("dateRestrict", "d"+strconv.Itoa(daysAgo))
 	params.Add("key", apiKey)
 	params.Add("cx", searchEngineID)
+	params.Add("num", strconv.Itoa(numSearchResults))
+	params.Add("sort", "date")
+	params.Add("exactTerms", criticalTerm)
+	params.Add("excludeTerms", "weather")
 
 	u.RawQuery = params.Encode()
 
@@ -65,4 +83,23 @@ func SearchAPI(query string, daysAgo int) (GoogleSearchResponse, error) {
 		return GoogleSearchResponse{}, fmt.Errorf("error unmarshalling response: %w", err)
 	}
 	return searchResp, nil
+}
+
+func searchWithSites(query string, daysAgo int) (GoogleSearchResponse, error) {
+	customSites := "(site:infoq.com OR site:dev.to OR site:github.blog OR site:googleblog.com OR site:stackoverflow.com OR site:reddit.com)"
+	return searchGoogleApi(query, daysAgo, customSites)
+}
+
+func SearchAPI(query string, daysAgo int) (GoogleSearchResponse, error) {
+	broadSearch, err := searchGoogleApi(query, daysAgo, "")
+	if err != nil {
+		return GoogleSearchResponse{}, err
+	}
+	sitesSearch, err := searchWithSites(query, daysAgo)
+	if err != nil {
+		return GoogleSearchResponse{}, err
+	}
+	var fullSearch GoogleSearchResponse
+	fullSearch.Items = append(broadSearch.Items, sitesSearch.Items...)
+	return fullSearch, nil
 }

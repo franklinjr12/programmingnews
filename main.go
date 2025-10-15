@@ -20,7 +20,7 @@ func main() {
 	}
 
 	// Set your search query here
-	query := "rails programming news"
+	query := "go programming news"
 	daysAgo := 1
 
 	searchResp, err := SearchAPI(query, daysAgo)
@@ -41,7 +41,7 @@ func main() {
 		return
 	}
 
-	aiSummary, err := LlmInteract(string(jsonBytes))
+	aiSummary, err := LlmInteract(query, string(jsonBytes))
 	if err != nil {
 		log.Fatal(err)
 		return
