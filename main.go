@@ -21,7 +21,7 @@ func main() {
 
 	// Set your search query here
 	query := "go programming news"
-	daysAgo := 1
+	daysAgo := 7
 
 	searchResp, err := SearchAPI(query, daysAgo)
 	if err != nil {
