@@ -7,7 +7,6 @@ toolchain go1.24.8
 require (
 	github.com/PuerkitoBio/goquery v1.10.3
 	github.com/joho/godotenv v1.5.1
-	github.com/openai/openai-go v1.12.0
 	github.com/openai/openai-go/v3 v3.3.0
 )
 
